@@ -1,8 +1,8 @@
 ﻿[Setup]
 AppId=FluentSoundSwitcher.Custom
 AppName=Fluent Sound Switcher
-AppVersion=2026.11.25.1
-AppVerName=Fluent Sound Switcher 2026.11.25.1
+AppVersion=2026.12.07.1
+AppVerName=Fluent Sound Switcher 2026.12.07.1
 DefaultDirName={code:ExistingInstallDir}
 UsePreviousAppDir=no
 DefaultGroupName=Fluent Sound Switcher
@@ -12,7 +12,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir=..\outputs
-OutputBaseFilename=FluentSoundSwitcher-2026.11.25.1-Setup-x64
+OutputBaseFilename=FluentSoundSwitcher-2026.12.07.1-Setup-x64
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -56,7 +56,7 @@ Name: "{userdesktop}\音效裝置切換器"; Filename: "{app}\FluentSoundSwitche
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Fluent Sound Switcher"; Flags: deletevalue
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Fluent Sound Switcher App Meter"; ValueData: """{app}\FluentAppMeter.exe"""; Tasks: autostart; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "音效裝置切換器"; ValueData: """{app}\fluent-sound-switcher.exe"" --autostart"; Tasks: autostart; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "音效裝置切換器"; ValueData: """{app}\FluentSoundSwitcher.exe"" --autostart"; Tasks: autostart; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "正在安裝 Microsoft Edge WebView2…"; Flags: waituntilterminated; Check: NeedsWebView

@@ -41,8 +41,45 @@ class FluentGlass {
  }
 
  static HashSet<uint> pids=new HashSet<uint>();
- static long pidsAt;
+ static long pidsAt,hiddenSince;
+ static bool trimmedIdle;
  public static bool AppRunning{get{return pids.Count>0;}}
+ [DllImport("psapi.dll")] static extern bool EmptyWorkingSet(IntPtr hProcess);
+ [DllImport("kernel32.dll",SetLastError=true)] static extern IntPtr CreateToolhelp32Snapshot(uint dwFlags,uint th32ProcessID);
+ [DllImport("kernel32.dll",SetLastError=true)] static extern bool Process32First(IntPtr hSnapshot,ref PROCESSENTRY32 lppe);
+ [DllImport("kernel32.dll",SetLastError=true)] static extern bool Process32Next(IntPtr hSnapshot,ref PROCESSENTRY32 lppe);
+ [DllImport("kernel32.dll",SetLastError=true)] static extern IntPtr OpenProcess(uint dwDesiredAccess,bool bInheritHandle,uint dwProcessId);
+ [DllImport("kernel32.dll",SetLastError=true)] static extern bool CloseHandle(IntPtr hObject);
+ [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Auto)] struct PROCESSENTRY32 {
+  public uint dwSize,cntUsage,th32ProcessID;public IntPtr th32DefaultHeapID;public uint th32ModuleID,cntThreads,th32ParentProcessID;public int pcPriClassBase;public uint dwFlags;
+  [MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)] public string szExeFile;
+ }
+ public static void TrimIdleMemory(){
+  try{
+   GC.Collect(2,GCCollectionMode.Optimized,false);
+   EmptyWorkingSet(Process.GetCurrentProcess().Handle);
+   var tree=new HashSet<uint>(pids);
+   var children=new Dictionary<uint,uint>();
+   IntPtr snap=CreateToolhelp32Snapshot(2,0);
+   if(snap!=IntPtr.Zero&&snap!=new IntPtr(-1)){
+    try{
+     var pe=new PROCESSENTRY32{dwSize=(uint)Marshal.SizeOf(typeof(PROCESSENTRY32))};
+     if(Process32First(snap,ref pe)){
+      do{children[pe.th32ProcessID]=pe.th32ParentProcessID;}while(Process32Next(snap,ref pe));
+     }
+    }finally{CloseHandle(snap);}
+    bool added=true;
+    while(added){
+     added=false;
+     foreach(var kv in children){if(tree.Contains(kv.Value)&&tree.Add(kv.Key))added=true;}
+    }
+   }
+   foreach(uint pid in tree){
+    IntPtr h=OpenProcess(0x1100,false,pid);
+    if(h!=IntPtr.Zero){try{EmptyWorkingSet(h);}finally{CloseHandle(h);}}
+   }
+  }catch{}
+ }
  static int Blur(IntPtr w){var policy=new AccentPolicy{State=AccentBlurBehind};IntPtr ptr=Marshal.AllocHGlobal(Marshal.SizeOf(policy));try{Marshal.StructureToPtr(policy,ptr,false);var data=new CompositionData{Attribute=19,Data=ptr,Size=Marshal.SizeOf(policy)};return SetWindowCompositionAttribute(w,ref data);}finally{Marshal.FreeHGlobal(ptr);}}
  static void RefreshPids(){
   var found=new HashSet<uint>();
@@ -107,7 +144,16 @@ class FluentGlass {
    output.AppendLine(w+" "+(main?"main":osd?"osd":"flyout")+" visible="+visible+" backdrop="+hrBackdrop+" accent="+blur+" border="+hrBorder+" corner="+hrCorner);
    return true;
   },IntPtr.Zero);
-  foreach(var w in new List<IntPtr>(Applied.Keys))if(!alive.Contains(w))Applied.Remove(w);
+  bool anyVisible=false;
+  foreach(var w in new List<IntPtr>(Applied.Keys)){
+   if(!alive.Contains(w))Applied.Remove(w);
+   else if(Applied[w])anyVisible=true;
+  }
+  if(pids.Count>0){
+   if(anyVisible){hiddenSince=0;trimmedIdle=false;}
+   else if(hiddenSince==0){hiddenSince=Environment.TickCount;}
+   else if(!trimmedIdle&&unchecked(Environment.TickCount-hiddenSince)>=5000){trimmedIdle=true;TrimIdleMemory();}
+  }
   return output.ToString();
  }
 }

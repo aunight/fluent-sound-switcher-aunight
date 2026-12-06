@@ -1,3 +1,15 @@
+2026.12.07.1
+
+繁體中文
+
+1. 待機記憶體最佳化
+合併 WebView2 渲染行程（4 個縮減為 1 個）並啟用 V8 節省記憶體模式；當所有視窗隱藏超過 5 秒後自動釋放閒置工作集（Working Set），大幅降低常駐記憶體占用，並同步更新開機自啟動項目經由啟動器套用最佳化參數。
+
+English
+
+1. Idle memory optimization
+Consolidate WebView2 renderer processes from 4 down to 1 with V8 size optimization, automatically trim idle working sets 5 seconds after all windows hide, and route autostart through the launcher so the optimization flags apply at startup.
+
 2026.11.25.1
 
 繁體中文

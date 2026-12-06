@@ -30,7 +30,9 @@ class FluentLauncher {
    bool autostart=Array.IndexOf(args,"--autostart")>=0;
    using(var gate=new Mutex(false,@"Local\FluentSoundSwitcherLauncher")){
     bool locked=false;try{try{locked=gate.WaitOne(15000);}catch(AbandonedMutexException){locked=true;}if(!locked)throw new TimeoutException("程式正在啟動，請稍後再試。");
-     using(var process=Running(path)??Process.Start(new ProcessStartInfo(path,autostart?"--autostart":""){WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true})){
+     var psi=new ProcessStartInfo(path,autostart?"--autostart":""){WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true};
+     psi.EnvironmentVariables["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"]="--renderer-process-limit=1 --process-per-site --js-flags=--optimize-for-size";
+     using(var process=Running(path)??Process.Start(psi)){
       Process.Start(new ProcessStartInfo(Path.Combine(dir,"FluentAppMeter.exe")){WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden});
       if(autostart)return 0;
       try{process.WaitForInputIdle(3000);}catch{}
