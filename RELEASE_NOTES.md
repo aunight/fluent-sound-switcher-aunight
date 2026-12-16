@@ -1,3 +1,15 @@
+2026.12.16.2
+
+繁體中文
+
+1. 版本顯示修正
+主程式介面內嵌的版本號更新為目前版本，不再顯示舊版號；同時縮小介面資源體積，恢復完整建置流程。系統音效靜音修正與 2026.12.16.1 相同。
+
+English
+
+1. Version display fix
+The version embedded in the main UI now matches the current release instead of showing an old number, and the UI asset was shrunk to restore the full build pipeline. The system sounds mute fix is unchanged from 2026.12.16.1.
+
 2026.12.16.1
 
 繁體中文

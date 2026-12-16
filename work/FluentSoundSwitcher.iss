@@ -1,8 +1,8 @@
 ﻿[Setup]
 AppId=FluentSoundSwitcher.Custom
 AppName=Fluent Sound Switcher
-AppVersion=2026.12.16.1
-AppVerName=Fluent Sound Switcher 2026.12.16.1
+AppVersion=2026.12.16.2
+AppVerName=Fluent Sound Switcher 2026.12.16.2
 DefaultDirName={code:ExistingInstallDir}
 UsePreviousAppDir=no
 DefaultGroupName=Fluent Sound Switcher
@@ -12,7 +12,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir=..\outputs
-OutputBaseFilename=FluentSoundSwitcher-2026.12.16.1-Setup-x64
+OutputBaseFilename=FluentSoundSwitcher-2026.12.16.2-Setup-x64
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -183,4 +183,3 @@ begin
  if Result then
   Result := not (RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) and (Version <> '') and (Version <> '0.0.0.0'));
 end;
-

@@ -41,7 +41,7 @@ js=require('./patch-device-layout.cjs')(js);
 js+='\n'+fs.readFileSync('work/fss-color-icons.js','utf8');
 new vm.Script(js);
 // Minify CSS and compress JavaScript while preserving top-level names.
-js=require('./build-tools/node_modules/terser').minify_sync(js,{compress:{defaults:true,passes:2},mangle:{toplevel:false,keep_fnames:false},format:{comments:false}}).code;
+js=require('./build-tools/node_modules/terser').minify_sync(js,{compress:{defaults:true,passes:2},mangle:{toplevel:false,keep_fnames:false},format:{comments:false,quote_style:1}}).code;
 new vm.Script(js);
 const asset=z.brotliCompressSync(Buffer.from(js),{params:{[z.constants.BROTLI_PARAM_QUALITY]:11}});
 if(asset.length>capacity)throw Error('Asset too large: '+asset.length);
