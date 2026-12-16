@@ -10,6 +10,18 @@ English
 1. System sounds mute fix
 System sound volume and mute now also apply to the ShellExperienceHost session, so notification sounds no longer leak through the speakers after muting or setting the slider to 0. The setting is persisted and keeps being enforced while the quick panel is closed, including after Windows resets the audio session.
 
+2026.12.13.1
+
+繁體中文
+
+1. 背景記憶體維持與計時器最佳化
+停用視窗隱藏期間的前端輪詢定時器（改為僅於視窗可見或取得焦點時觸發），並修正背景記憶體釋放僅追蹤主視窗與快速面板、不再受透明麥克風靜音提示（OSD）阻擋；關閉視窗後立即釋放工作集並於閒置時自動維持低記憶體占用。
+
+English
+
+1. Idle memory maintenance and timer optimization
+Suspend background frontend polling timers while windows are hidden (triggering only when visible or focused) and exclude transparent mic-mute OSD windows from blocking idle working-set trimming, keeping memory usage low immediately after closing windows.
+
 2026.12.07.1
 
 繁體中文
