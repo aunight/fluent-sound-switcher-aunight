@@ -1,3 +1,15 @@
+2026.12.16.1
+
+繁體中文
+
+1. 系統音效靜音修正
+系統音效的音量與靜音現在會同步套用到 ShellExperienceHost 工作階段，滑桿拉到 0 或靜音後通知音不再從喇叭漏出；設定會保存並在快速面板關閉時持續套用，Windows 重置音訊工作階段後也會自動恢復。
+
+English
+
+1. System sounds mute fix
+System sound volume and mute now also apply to the ShellExperienceHost session, so notification sounds no longer leak through the speakers after muting or setting the slider to 0. The setting is persisted and keeps being enforced while the quick panel is closed, including after Windows resets the audio session.
+
 2026.12.07.1
 
 繁體中文
