@@ -120,9 +120,50 @@ class FluentAppMeter {
  static readonly Dictionary<string,IPeak> OutputMeters=new Dictionary<string,IPeak>();
  static readonly Dictionary<string,object> LastSystemSounds=new Dictionary<string,object>();
  static readonly Dictionary<string,bool> SystemMuteOverrides=new Dictionary<string,bool>(StringComparer.OrdinalIgnoreCase);
+ static readonly Dictionary<string,float> SystemVolumeOverrides=new Dictionary<string,float>(StringComparer.OrdinalIgnoreCase);
+ static bool SystemOverridesLoaded;
  static bool ShellSound(MeterEntry e){return string.Equals(e.ProcessName,"ShellExperienceHost",StringComparison.OrdinalIgnoreCase);}
- static bool OnDevice(MeterEntry e,string id){return !string.IsNullOrEmpty(id)&&string.Equals(e.Key.Substring(e.Key.IndexOf(':')+1),id,StringComparison.OrdinalIgnoreCase);}
- static void SyncShellMute(){foreach(var e in Entries){if(!ShellSound(e))continue;bool mute;string id=e.Key.Substring(e.Key.IndexOf(':')+1);if(!SystemMuteOverrides.TryGetValue(id,out mute))continue;try{bool current;if(e.Volume.GetMute(out current)==0&&current!=mute){Guid context=Guid.Empty;e.Volume.SetMute(mute,ref context);}}catch{}}}
+ static void LoadSystemOverrides(){
+  if(SystemOverridesLoaded)return;SystemOverridesLoaded=true;
+  try{
+   string file=Path.Combine(Dir,"system-sound-overrides.json");if(!File.Exists(file))return;
+   var data=Json.Deserialize<Dictionary<string,object>>(File.ReadAllText(file));if(data==null)return;
+   foreach(var pair in data){
+    var value=pair.Value as Dictionary<string,object>;if(value==null)continue;object item;
+    if(value.TryGetValue("muted",out item)&&item!=null)SystemMuteOverrides[pair.Key]=Convert.ToBoolean(item);
+    if(value.TryGetValue("volume",out item)&&item!=null)SystemVolumeOverrides[pair.Key]=Math.Max(0,Math.Min(1,Convert.ToSingle(item,CultureInfo.InvariantCulture)));
+   }
+  }catch{}
+ }
+ static void SaveSystemOverrides(){
+  try{
+   var data=new Dictionary<string,object>();
+   foreach(var pair in SystemMuteOverrides)data[pair.Key]=new Dictionary<string,object>{{"muted",pair.Value}};
+   foreach(var pair in SystemVolumeOverrides){object existing;Dictionary<string,object> value;if(data.TryGetValue(pair.Key,out existing))value=(Dictionary<string,object>)existing;else{value=new Dictionary<string,object>();data[pair.Key]=value;}value["volume"]=pair.Value;}
+   SafeWrite(Path.Combine(Dir,"system-sound-overrides.json"),Json.Serialize(data));
+  }catch{}
+ }
+ // Windows plays some shell sounds through ShellExperienceHost instead of the
+ // system-sounds session, so both sessions must follow the same mute AND
+ // volume. Syncing mute alone left the slider at 0 while shell sounds stayed
+ // audible at full volume.
+ static void SyncSystemSounds(){
+  LoadSystemOverrides();
+  foreach(var e in Entries){
+   if(e.Pid!=0&&!ShellSound(e))continue;
+   string id=e.Key.Substring(e.Key.IndexOf(':')+1);bool mute;float volume;
+   if(SystemMuteOverrides.TryGetValue(id,out mute))try{bool current;if(e.Volume.GetMute(out current)==0&&current!=mute){Guid context=Guid.Empty;e.Volume.SetMute(mute,ref context);}}catch{}
+   if(SystemVolumeOverrides.TryGetValue(id,out volume))try{float current;if(e.Volume.GetMasterVolume(out current)==0&&Math.Abs(current-volume)>0.001f){Guid context=Guid.Empty;e.Volume.SetMasterVolume(volume,ref context);}}catch{}
+  }
+ }
+ static bool SystemOverrideActive(){
+  lock(CommandLock){
+   LoadSystemOverrides();
+   foreach(var pair in SystemMuteOverrides)if(pair.Value)return true;
+   foreach(var pair in SystemVolumeOverrides)if(pair.Value<0.999f)return true;
+   return false;
+  }
+ }
 
  static void Clear(bool inputs=true){lock(CommandLock){if(inputs){foreach(var meter in InputMeters.Values)meter.Dispose();InputMeters.Clear();}foreach(var meter in OutputMeters.Values)Release(meter);OutputMeters.Clear();foreach(var e in Entries)Release(e.Session);Entries.Clear();}}
  static void Refresh(bool inputs=true){lock(CommandLock){RefreshCore();if(inputs)RefreshInputs();}}
@@ -157,8 +198,12 @@ class FluentAppMeter {
     }catch{}finally{Release(sessions);Release(managerObject);Release(device);}
    }
   }finally{Release(devices);Release(enumerator);}
-  foreach(var e in Entries)if(e.Pid==0)try{bool mute;if(e.Volume.GetMute(out mute)==0)SystemMuteOverrides[e.Key.Substring(2)]=mute;}catch{}
-  SyncShellMute();
+  LoadSystemOverrides();
+  // Seed each override from the live session only once. Re-reading it on every
+  // refresh adopted any Windows-side reset (session recreated unmuted) and
+  // propagated it to the shell session instead of correcting it.
+  foreach(var e in Entries)if(e.Pid==0){string id=e.Key.Substring(2);try{bool mute;if(!SystemMuteOverrides.ContainsKey(id)&&e.Volume.GetMute(out mute)==0)SystemMuteOverrides[id]=mute;}catch{}try{float volume;if(!SystemVolumeOverrides.ContainsKey(id)&&e.Volume.GetMasterVolume(out volume)==0)SystemVolumeOverrides[id]=volume;}catch{}}
+  SyncSystemSounds();
   var live=new HashSet<uint>();foreach(var entry in Entries)live.Add(entry.Pid);
   foreach(uint pid in new List<uint>(ProcessMeters.Keys)){if(!live.Contains(pid)){ProcessMeters[pid].Dispose();ProcessMeters.Remove(pid);}}
   foreach(uint pid in new List<uint>(ProcessFailures.Keys))if(!live.Contains(pid))ProcessFailures.Remove(pid);
@@ -197,8 +242,7 @@ class FluentAppMeter {
     try{e.Volume.GetMasterVolume(out v);e.Volume.GetMute(out m);}catch{}
     systemSounds[devId]=new Dictionary<string,object>{
      {"pid",0},{"name","\u7CFB\u7D71\u97F3\u6548"},{"deviceId",devId},{"volume",v},{"muted",m},{"active",true},{"icon",SysIcon}
-    };
-    LastSystemSounds[devId]=systemSounds[devId];
+    };    LastSystemSounds[devId]=systemSounds[devId];
    }
   }
   var inputPeaks=new Dictionary<string,float>();
@@ -226,17 +270,17 @@ class FluentAppMeter {
   }
  }
  static void UpdateSystemSound(string devId, float? vol, bool? mute){
-  Refresh();
-  if(mute.HasValue&&!string.IsNullOrEmpty(devId))SystemMuteOverrides[devId]=mute.Value;
-  foreach(var e in Entries){
-   if(!OnDevice(e,devId))continue;
-   bool system=e.Pid==0;
-   if(!system&&!(mute.HasValue&&ShellSound(e)))continue;
-   Guid empty=Guid.Empty;
-   if(system&&vol.HasValue)try{e.Volume.SetMasterVolume(vol.Value,ref empty);}catch{}
-   if(mute.HasValue)try{e.Volume.SetMute(mute.Value,ref empty);}catch{}
+  lock(CommandLock){
+   Refresh();
+   LoadSystemOverrides();
+   if(!string.IsNullOrEmpty(devId)){
+    if(mute.HasValue)SystemMuteOverrides[devId]=mute.Value;
+    if(vol.HasValue)SystemVolumeOverrides[devId]=Math.Max(0,Math.Min(1,vol.Value));
+    SaveSystemOverrides();
+   }
+   SyncSystemSounds();
+   try{SafeWrite(Output, SampleCore());}catch{}
   }
-  try{SafeWrite(Output, Sample());}catch{}
  }
  static readonly object CommandLock=new object();
  static void CheckAction(){
@@ -331,7 +375,7 @@ class FluentAppMeter {
   if(args.Length>0&&args[0]=="--test-tone"){Console.WriteLine(Process.GetCurrentProcess().Id);Tone();return 0;}
   bool sample=args.Length>0&&args[0]=="--sample";bool once=args.Length>0&&args[0]=="--once";
   bool created;using(var mutex=new Mutex(true,@"Local\FluentSoundSwitcherAppMeter"+(sample||once?Process.GetCurrentProcess().Id.ToString():""),out created)){
-   if(!created)return 0;Directory.CreateDirectory(Dir);long end=Now()+((sample&&args.Length>1)?int.Parse(args[1])*1000:0),refreshAt=0,leaseAt=0,glassAt=0,appSeen=Now();bool enabled=false;
+   if(!created)return 0;Directory.CreateDirectory(Dir);long end=Now()+((sample&&args.Length>1)?int.Parse(args[1])*1000:0),refreshAt=0,leaseAt=0,glassAt=0,systemSyncAt=0,appSeen=Now();bool enabled=false;
    FileSystemWatcher watcher=null;
    FileSystemWatcher actionWatcher=null;
    if(!sample&&!once){
@@ -371,6 +415,10 @@ class FluentAppMeter {
      try{FluentGlass.Apply(false);}catch(Exception e){File.WriteAllText(Error,DateTime.UtcNow.ToString("o")+" glass "+e.ToString());}
      CheckAction();
      FluentDeviceSettings.Poll();
+     // The mixer lease only renews while the panel is open, but a shell or
+     // system-sounds session created while it is closed still has to inherit
+     // the override, or the next notification plays at full volume.
+     if(!enabled&&now>=systemSyncAt){systemSyncAt=now+2000;try{if(SystemOverrideActive()){Refresh(false);Clear(false);}}catch{}}
      glassAt=now+500;
      if(FluentGlass.AppRunning)appSeen=now;
      else if(now-appSeen>15000)break;
