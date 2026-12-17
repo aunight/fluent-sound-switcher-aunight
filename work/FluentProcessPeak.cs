@@ -66,7 +66,7 @@ public sealed class FluentProcessPeak : IProcessCompletion,IProcessAgile,IDispos
    object activated;int result;Check(asyncOperation.GetActivateResult(out result,out activated));Check(result);
    client=(IProcessAudioClient)activated;
    var format=new ProcessWaveFormat{tag=1,channels=2,rate=44100,bits=16,blockAlign=4,bytesPerSecond=176400};
-   Check(client.Initialize(0,0x80060000,0,0,ref format,IntPtr.Zero));
+   Check(client.Initialize(0,0xA0060000,0,0,ref format,IntPtr.Zero)); // AUTOCONVERTPCM|LOOPBACK|EVENTCALLBACK|SESSIONFLAGS_DISPLAY_HIDE
    Guid iid=typeof(IProcessCaptureClient).GUID;object service;Check(client.GetService(ref iid,out service));capture=(IProcessCaptureClient)service;
    Check(client.SetEventHandle(ready.SafeWaitHandle.DangerousGetHandle()));Check(client.Start());activationResult=0;
   } catch(Exception error){activationResult=Marshal.GetHRForException(error);}
