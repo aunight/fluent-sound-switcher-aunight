@@ -1,3 +1,15 @@
+2026.12.17.1
+
+繁體中文
+
+1. 混音器不再顯示自己
+應用程式混音器排除 FluentAppMeter 與主程式自己的音訊工作階段，不再把自己列成一個 app。
+
+English
+
+1. Mixer no longer lists itself
+The app mixer now excludes audio sessions owned by FluentAppMeter and the main app instead of listing itself as an app.
+
 2026.12.16.2
 
 繁體中文

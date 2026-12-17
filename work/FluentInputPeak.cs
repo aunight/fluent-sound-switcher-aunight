@@ -23,7 +23,7 @@ sealed class FluentInputPeak:IDisposable{
   try{Guid iid=typeof(IInputAudioClient).GUID;Check(device.Activate(ref iid,23,IntPtr.Zero,out obj));client=(IInputAudioClient)obj;
    Check(client.GetMixFormat(out format));channelCount=(ushort)Marshal.ReadInt16(format,2);bits=(ushort)Marshal.ReadInt16(format,14);kind=(ushort)Marshal.ReadInt16(format,0);if(kind==65534)kind=Marshal.ReadInt32(format,24);
    if(channelCount<1||!((kind==3&&bits==32)||(kind==1&&(bits==16||bits==24||bits==32))))throw new NotSupportedException("Unsupported input format");
-   Check(client.Initialize(0,0,1000000,0,format,IntPtr.Zero));iid=typeof(IProcessCaptureClient).GUID;Check(client.GetService(ref iid,out obj));capture=(IProcessCaptureClient)obj;Check(client.Start());
+   Check(client.Initialize(0,0x20000000,1000000,0,format,IntPtr.Zero)); // SESSIONFLAGS_DISPLAY_HIDEiid=typeof(IProcessCaptureClient).GUID;Check(client.GetService(ref iid,out obj));capture=(IProcessCaptureClient)obj;Check(client.Start());
   }catch{Dispose();throw;}finally{if(format!=IntPtr.Zero)Marshal.FreeCoTaskMem(format);}
  }
  static void Check(int hr){Marshal.ThrowExceptionForHR(hr);}

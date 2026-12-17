@@ -192,6 +192,11 @@ class FluentAppMeter {
        if(state==2){Release(session);continue;}
        string processName="",processPath="";
        if(pid!=0){try{using(var process=Process.GetProcessById((int)pid)){if(process.HasExited){Release(session);continue;}processName=process.ProcessName;try{processPath=process.MainModule.FileName;}catch{processPath=processName;}}}catch{Release(session);continue;}}
+       // Never list our own processes. The own-pid check above only covers
+       // this helper instance; a second FluentAppMeter (test tone, ASIO
+       // probe) or the main app leaves a session that showed up in the
+       // mixer as a separate app.
+       if(string.Equals(processName,"FluentAppMeter",StringComparison.OrdinalIgnoreCase)||string.Equals(processName,"fluent-sound-switcher",StringComparison.OrdinalIgnoreCase)||string.Equals(processName,"FluentSoundSwitcher",StringComparison.OrdinalIgnoreCase)){Release(session);continue;}
        Entries.Add(new MeterEntry{Key=pid.ToString(CultureInfo.InvariantCulture)+":"+id,Pid=pid,ProcessName=processName,ProcessPath=processPath,Icon=pid==0?SysIcon:ProcessIcon(processPath),Session=session,Meter=(IPeak)session,Volume=(IVolume)session});session=null;
       }catch{Release(session);}
      }
