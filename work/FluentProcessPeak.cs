@@ -70,7 +70,7 @@ public sealed class FluentProcessPeak : IProcessCompletion,IProcessAgile,IDispos
    // process session, and DISPLAY_HIDE would hide that app (e.g. LineCall) too.
    IntPtr sessionGuid=Marshal.AllocHGlobal(16);
    try{Marshal.Copy(new Guid("7c3f1a2e-9b4d-4e6f-8a1c-2d5e6f7a8b9c").ToByteArray(),0,sessionGuid,16);
-   Check(client.Initialize(0,0xA0060000,0,0,ref format,sessionGuid)); // AUTOCONVERTPCM|LOOPBACK|EVENTCALLBACK|SESSIONFLAGS_DISPLAY_HIDE
+   Check(client.Initialize(0,0xA0070000,0,0,ref format,sessionGuid)); // AUTOCONVERTPCM|CROSSPROCESS|LOOPBACK|EVENTCALLBACK|SESSIONFLAGS_DISPLAY_HIDE
    }finally{Marshal.FreeHGlobal(sessionGuid);}
    Guid iid=typeof(IProcessCaptureClient).GUID;object service;Check(client.GetService(ref iid,out service));capture=(IProcessCaptureClient)service;
    Check(client.SetEventHandle(ready.SafeWaitHandle.DangerousGetHandle()));Check(client.Start());activationResult=0;
