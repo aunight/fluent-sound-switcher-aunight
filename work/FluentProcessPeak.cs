@@ -66,7 +66,12 @@ public sealed class FluentProcessPeak : IProcessCompletion,IProcessAgile,IDispos
    object activated;int result;Check(asyncOperation.GetActivateResult(out result,out activated));Check(result);
    client=(IProcessAudioClient)activated;
    var format=new ProcessWaveFormat{tag=1,channels=2,rate=44100,bits=16,blockAlign=4,bytesPerSecond=176400};
-   Check(client.Initialize(0,0xA0060000,0,0,ref format,IntPtr.Zero)); // AUTOCONVERTPCM|LOOPBACK|EVENTCALLBACK|SESSIONFLAGS_DISPLAY_HIDE
+   // Explicit session GUID: with a null GUID the loopback stream joins the target
+   // process session, and DISPLAY_HIDE would hide that app (e.g. LineCall) too.
+   IntPtr sessionGuid=Marshal.AllocHGlobal(16);
+   try{Marshal.Copy(new Guid("7c3f1a2e-9b4d-4e6f-8a1c-2d5e6f7a8b9c").ToByteArray(),0,sessionGuid,16);
+   Check(client.Initialize(0,0xA0060000,0,0,ref format,sessionGuid)); // AUTOCONVERTPCM|LOOPBACK|EVENTCALLBACK|SESSIONFLAGS_DISPLAY_HIDE
+   }finally{Marshal.FreeHGlobal(sessionGuid);}
    Guid iid=typeof(IProcessCaptureClient).GUID;object service;Check(client.GetService(ref iid,out service));capture=(IProcessCaptureClient)service;
    Check(client.SetEventHandle(ready.SafeWaitHandle.DangerousGetHandle()));Check(client.Start());activationResult=0;
   } catch(Exception error){activationResult=Marshal.GetHRForException(error);}
