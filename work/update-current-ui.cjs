@@ -8,7 +8,7 @@ const p=js.lastIndexOf(prefix),q=js.indexOf(suffix,p);
 if(p<0||q<0)throw Error('Current theme injection missing');
 JSON.parse(js.slice(p+prefix.length,q));
 const rawCss=['fss-theme.css','system-theme.css','win7-theme.css','settings-design.css'].map(f=>fs.readFileSync('work/'+f,'utf8')).join('\n');
-const cssResult=new (require('./build-tools/node_modules/clean-css'))({level:{1:{},2:{restructureRules:false,mergeSemantically:false}}}).minify(rawCss);if(cssResult.errors.length)throw Error(cssResult.errors.join('; '));const css=cssResult.styles;
+const cssResult=new (require('./build-tools/node_modules/clean-css'))({level:{1:{},2:{restructureRules:true,mergeSemantically:false}}}).minify(rawCss);if(cssResult.errors.length)throw Error(cssResult.errors.join('; '));const css=cssResult.styles;
 js=js.slice(0,p+prefix.length)+JSON.stringify(css)+js.slice(q);
 for(const [diameter,radius] of [[13,6.5],[20,10],[16,8]]){
  if(js.includes('(lit*'+diameter+')'))js=js.replace('(lit*'+diameter+')','(lit*14)').replace('(Math.min(1,lit*40)*'+radius+')','(Math.min(1,lit*40)*7)');
@@ -41,9 +41,9 @@ js=require('./patch-device-layout.cjs')(js);
 js+='\n'+fs.readFileSync('work/fss-color-icons.js','utf8');
 new vm.Script(js);
 // Minify CSS and compress JavaScript while preserving top-level names.
-js=require('./build-tools/node_modules/terser').minify_sync(js,{compress:{defaults:true,passes:2},mangle:{toplevel:false,keep_fnames:false},format:{comments:false,quote_style:1}}).code;
+js=require('./build-tools/node_modules/terser').minify_sync(js,{compress:{defaults:true,passes:3},mangle:{toplevel:false,keep_fnames:false},format:{comments:false,quote_style:1}}).code;
 new vm.Script(js);
-const asset=z.brotliCompressSync(Buffer.from(js),{params:{[z.constants.BROTLI_PARAM_QUALITY]:11}});
+const asset=z.brotliCompressSync(Buffer.from(js),{params:{[z.constants.BROTLI_PARAM_QUALITY]:11,[z.constants.BROTLI_PARAM_LGWIN]:24,[z.constants.BROTLI_PARAM_SIZE_HINT]:js.length}});
 if(asset.length>capacity)throw Error('Asset too large: '+asset.length);
 const out=Buffer.from(b);out.fill(0,start,start+capacity);asset.copy(out,start);
 if(z.brotliDecompressSync(out.subarray(start)).toString('utf8')!==js)throw Error('Roundtrip failed');
