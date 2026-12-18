@@ -1,3 +1,15 @@
+2026.12.18.1
+
+繁體中文
+
+1. 獨佔優先權開關修正
+裝置設定中「給予獨佔模式應用程式優先權」開關不再於獨佔關閉時被禁用，獨佔關閉狀態下也能直接切換優先權。
+
+English
+
+1. Exclusive priority toggle fix
+The "Give exclusive applications priority" toggle in device settings is no longer disabled while exclusive control is off, so priority can be changed directly in that state.
+
 2026.12.17.1
 
 繁體中文
