@@ -70,7 +70,7 @@ function FssDeviceSettings({direction}){
 
    heading('lock','獨佔模式','Exclusive mode'),
    toggle('exclusive',t('允許應用程式獨佔此裝置','Allow exclusive control'),data.exclusive),
-   toggle('priority',t('給予獨佔模式應用程式優先權','Give exclusive applications priority'),data.priority,null,data.exclusive===false),
+   toggle('priority',t('給予獨佔模式應用程式優先權','Give exclusive applications priority'),data.priority),
    heading('effects','音效增強','Audio enhancements'),
    data.enhancements==null?el('p',{children:t('驅動未提供音效增強開關。','The driver does not expose an enhancements switch.')}):toggle('enhancements',t('啟用音效增強','Enable audio enhancements'),data.enhancements),
    ...[['loudness','響度等化','Loudness equalization'],['headphone','耳機虛擬化','Headphone virtualization'],['surround','虛擬環繞','Virtual surround'],['voice','人聲消除','Voice cancellation']].filter(([key])=>data.effects[key]!=null).map(([key,a,b])=>toggle(key,t(a,b),data.effects[key],null,data.enhancements===false)),
